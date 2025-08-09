@@ -1,0 +1,94 @@
+import telebot
+from datetime import datetime, timedelta
+
+# Քո Bot Token
+TOKEN = "7518383186:AAE3x3R4rQqEVYIOQh-i8Vzj5RfzKPHRwuQ"
+bot = telebot.TeleBot(TOKEN)
+
+# Օգտատերերի տվյալների պահեստ
+users = {}
+
+# Կարգավորումներ
+MIN_DEPOSIT = 10
+REFERRAL_BONUSES = [
+    (1, 5, 3),      # 1-5 ընկեր → 3%
+    (10, 50, 8),    # 10-50 ընկեր → 8%
+    (100, 500, 17), # 100-500 ընկեր → 17%
+    (1000, 1500, 26)# 1000-1500 ընկեր → 26%
+]
+INVEST_DAYS = 40
+MONTHLY_PERCENT = 8
+
+# Սկիզբ
+@bot.message_handler(commands=['start'])
+def start(message):
+    chat_id = message.chat.id
+    text = (
+        "👋 Բարի գալուստ *CryiptoEarn | APP 💰*\n\n"
+        "📌 Ներդրումներ արա և ստացի՛ր օրական եկամուտ։\n"
+        f"💵 Նվազագույն ներդրում՝ *${MIN_DEPOSIT}*\n"
+        f"⏳ Տևողություն՝ *{INVEST_DAYS} օր*\n"
+        f"📈 Ամսական եկամուտ՝ *{MONTHLY_PERCENT}%*\n\n"
+        "🏦 Հիմնական մենյու:\n"
+        "/deposit — Դեպոզիտ\n"
+        "/withdraw — Վիդդրո\n"
+        "/referral — Ռեֆերալներ\n"
+        "/balance — Մնացորդ"
+    )
+    bot.send_message(chat_id, text, parse_mode="Markdown")
+
+# Դեպոզիտ
+@bot.message_handler(commands=['deposit'])
+def deposit(message):
+    chat_id = message.chat.id
+    bot.send_message(chat_id,
+        "💳 Ներդրման համար ուղարկեք գումարը հետևյալ հասցեներից մեկին՝\n\n"
+        "USDT (TRC-20): `TJu2Dsrv4FA1cV4yUWTzbyFUqxX5hoHkec`\n"
+        "DASH: `XkVBe3LuCe5vHDiAAc3jC494RykWSsueXn`\n\n"
+        "📌 Վճարումը կատարելուց հետո ուղարկեք սքրին՝ ստուգման համար։",
+        parse_mode="Markdown"
+    )
+
+# Վիդդրո
+@bot.message_handler(commands=['withdraw'])
+def withdraw(message):
+    chat_id = message.chat.id
+    bot.send_message(chat_id,
+        "📤 Վիդդրո պահանջելու համար դիմեք օպերատորին՝ @CryiptoEarnOficiall_support\n"
+        "✅ Հաստատումից հետո գումարը կփոխանցվի ձեր դրամապանակ։"
+    )
+
+# Ռեֆերալներ
+@bot.message_handler(commands=['referral'])
+def referral(message):
+    chat_id = message.chat.id
+    user_id = message.from_user.id
+    if user_id not in users:
+        users[user_id] = {"referrals": 0, "balance": 0}
+    ref_count = users[user_id]["referrals"]
+    bonus_percent = get_referral_bonus(ref_count)
+    bot.send_message(chat_id,
+        f"👥 Դուք ունեք՝ *{ref_count}* հրավիրված\n"
+        f"💰 Ռեֆերալ բոնուս՝ *{bonus_percent}%*",
+        parse_mode="Markdown"
+    )
+
+# Մնացորդ
+@bot.message_handler(commands=['balance'])
+def balance(message):
+    chat_id = message.chat.id
+    user_id = message.from_user.id
+    if user_id not in users:
+        users[user_id] = {"referrals": 0, "balance": 0}
+    balance = users[user_id]["balance"]
+    bot.send_message(chat_id, f"💵 Ձեր մնացորդը՝ ${balance}")
+
+# Հաշվել ռեֆերալ բոնուս
+def get_referral_bonus(ref_count):
+    for min_r, max_r, percent in REFERRAL_BONUSES:
+        if min_r <= ref_count <= max_r:
+            return percent
+    return 0
+
+print("🤖 Bot is running...")
+bot.polling()
